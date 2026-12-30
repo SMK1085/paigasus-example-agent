@@ -1,0 +1,7 @@
+# Only the files that the build needs.
+*
+!Cargo.toml
+!Cargo.lock
+!src
+!examples
+!tests
