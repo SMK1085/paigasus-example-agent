@@ -102,6 +102,25 @@ async fn an_error_of_the_model_ends_the_run_with_an_error() {
 }
 
 #[tokio::test]
+async fn the_agent_follows_no_redirect_with_the_key() {
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let other = start(Router::new().fallback(move || {
+        tx.send(()).unwrap();
+        async {}
+    }))
+    .await;
+    let gateway = start(Router::new().fallback(move || {
+        let answer = axum::response::Redirect::temporary(&other);
+        async { answer }
+    }))
+    .await;
+    let url = start(agent(gateway, None)).await;
+    let events = events(run(&url, "Hello")).await;
+    assert_eq!(events.last().unwrap()["type"], "RUN_ERROR", "{events:?}");
+    assert!(rx.try_recv().is_err(), "the other host got a request");
+}
+
+#[tokio::test]
 async fn with_a_bearer_value_only_a_correct_request_starts_a_run() {
     let url = start_agent(Some(BEARER)).await;
 

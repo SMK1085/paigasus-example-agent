@@ -29,11 +29,26 @@ const MAX_TURNS: u32 = 6;
 /// The maximum number of tokens in one answer of the model.
 const MAX_OUTPUT_TOKENS: u32 = 1024;
 
+/// The time to open a connection to the gateway.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// The maximum time in which the gateway sends no data. It does not include the time of a
+/// tool.
+const READ_TIMEOUT: Duration = Duration::from_secs(120);
+
 /// Build the router: `POST /ag-ui` and `GET /healthz`.
 pub fn app(config: Config) -> Result<Router, Box<dyn std::error::Error>> {
+    // A redirect to a different host would send the header `x-api-key` to that host.
+    let http = reqwest::Client::builder()
+        .tls_backend_rustls()
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(CONNECT_TIMEOUT)
+        .read_timeout(READ_TIMEOUT)
+        .build()?;
     let model = AnthropicModel::messages(config.model)
         .base_url(config.gateway_url)
         .api_key(config.gateway_api_key)
+        .http_client(http)
         .build()?;
     let mut settings = ModelSettings::default();
     settings.max_output_tokens = Some(MAX_OUTPUT_TOKENS);

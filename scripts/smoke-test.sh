@@ -59,17 +59,25 @@ done
 [[ $status == 200 ]] || fail "GET /healthz gave '$status'"
 echo "GET /healthz: 200"
 
-answer=$(curl --silent --show-error --max-time 30 "$url/ag-ui" \
-  --header 'content-type: application/json' --data '{
-    "threadId": "thread-1", "runId": "run-1",
-    "messages": [{"id": "message-1", "role": "user", "content": "smoke-question"}]
-  }') || fail "the run gave no answer"
-last=$(grep '^data: ' <<<"$answer" | tail -n 1)
-[[ $last == *'"RUN_FINISHED"'* ]] || fail "the last event is: $last"
-echo "the run ended with RUN_FINISHED"
+# Do one run with the message $1. Its last event must have the type $2.
+run() {
+  local answer last
+  answer=$(curl --silent --show-error --max-time 30 "$url/ag-ui" \
+    --header 'content-type: application/json' --data '{
+      "threadId": "thread-1", "runId": "run-1",
+      "messages": [{"id": "message-1", "role": "user", "content": "'"$1"'"}]
+    }') || fail "the run gave no answer"
+  last=$(grep '^data: ' <<<"$answer" | tail -n 1)
+  [[ $last == *"\"$2\""* ]] || fail "the last event is: $last"
+  echo "the run ended with $2"
+}
+run smoke-question RUN_FINISHED
+# The fake model quotes this message in its error.
+run smoke-question-fail RUN_ERROR
 
 logs=$(docker logs "$container" 2>&1)
 grep -q 'NO authentication' <<<"$logs" || fail "the log has no warning about the authentication"
+grep -q 'the run failed' <<<"$logs" || fail "the log does not show the failed run"
 ! grep -qE 'fake-key|smoke-question|The sum' <<<"$logs" || fail "the log has a key, a message or an answer"
 
 docker stop --time 10 "$container" >/dev/null

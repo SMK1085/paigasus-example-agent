@@ -9,7 +9,8 @@ use tokio::{
 };
 use tracing::level_filters::LevelFilter;
 use tracing_subscriber::{
-    filter::Targets, layer::SubscriberExt as _, util::SubscriberInitExt as _,
+    field::MakeExt as _, filter::Targets, fmt::format::debug_fn, layer::SubscriberExt as _,
+    util::SubscriberInitExt as _,
 };
 
 const ADDRESS: &str = "0.0.0.0:8080";
@@ -29,8 +30,16 @@ fn log_filter() -> Targets {
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    // Only known fields show their value. The field `error` of a library can hold an answer
+    // of the gateway, and that answer can hold a part of a message.
+    let fields = debug_fn(|writer, field, value| match field.name() {
+        "message" => write!(writer, "{value:?}"),
+        "model" | "cause" => write!(writer, "{field}={value:?}"),
+        _ => write!(writer, "{field}=<hidden>"),
+    })
+    .delimited(" ");
     tracing_subscriber::registry()
-        .with(tracing_subscriber::fmt::layer())
+        .with(tracing_subscriber::fmt::layer().fmt_fields(fields))
         .with(log_filter())
         .init();
     match run().await {

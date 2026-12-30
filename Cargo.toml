@@ -15,6 +15,7 @@ paigasus-helikon-runtime-agentcore   = { version = "=0.7.0", default-features = 
 paigasus-helikon-runtime-axum        = "=0.5.14"
 async-trait                          = "0.1"
 axum                                 = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+reqwest                              = { version = "0.13", default-features = false, features = ["rustls"] }
 serde_json                           = "1"
 thiserror                            = "2"
 tokio                                = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "time"] }

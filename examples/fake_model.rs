@@ -23,6 +23,9 @@ pub const KEY: &str = "fake-key";
 /// turn limit of the agent.
 pub const LOOP: &str = "loop";
 
+/// A request with this text gets an error that quotes the request.
+const FAIL: &str = "fail";
+
 pub fn router() -> Router {
     Router::new().route("/v1/messages", post(messages))
 }
@@ -42,13 +45,16 @@ async fn messages(headers: HeaderMap, Json(request): Json<Value>) -> Response {
             "the agent must ask for a stream with 1024 tokens at most",
         );
     }
+    let all = request["messages"].to_string();
+    if all.contains(FAIL) {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_request_error", &all);
+    }
     let last = request["messages"]
         .as_array()
         .and_then(|messages| messages.last())
         .map(|message| message["content"].to_string())
         .unwrap_or_default();
     let has_result = last.contains("tool_result");
-    let all = request["messages"].to_string();
     let blocks = if has_result && !all.contains(LOOP) {
         json!([
             {"start": {"type": "text", "text": ""},

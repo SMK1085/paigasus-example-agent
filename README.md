@@ -41,9 +41,13 @@ wrong, or if a file is missing or empty, the agent does not start.
 - The tool `add` adds whole numbers.
 - The tool `wait` waits from 1 to 900 seconds. During this time the run sends no AG-UI event,
   only an SSE comment at intervals. Use it to test the timeouts of a client or a proxy.
+- If the gateway sends nothing for 120 seconds, the run ends with an error. The agent follows
+  no redirect, so the key goes only to the host in `GATEWAY_URL`.
 - The agent keeps no conversation. The client sends all messages with each run.
 - After SIGTERM, the agent accepts no new connection. Open runs have 20 seconds to end.
 - The log does not contain the key, the messages or the answers. `RUST_LOG` has no effect.
+  For a failed run, the log and the client show only that it failed. Look for the cause in the
+  log of the gateway.
 
 ## Try it with no key
 
@@ -82,7 +86,7 @@ in a deployment:
 
 ```sh
 docker run --read-only --cap-drop ALL --publish 127.0.0.1:8080:8080 \
-  --volume "$PWD/gateway-key:/run/gateway/key:ro" \
+  --volume "$PWD/gateway.key:/run/gateway/key:ro" \
   --env MODEL=some-model \
   --env GATEWAY_URL=https://gateway.example \
   --env GATEWAY_API_KEY_FILE=/run/gateway/key \

@@ -11,11 +11,10 @@ RUN apk add --no-cache build-base ca-certificates cmake perl
 WORKDIR /build
 COPY . .
 
-# Keep the copy in this RUN: a cache mount is not a part of the image.
+# There is no cache for `target`: Cargo compares file times, so it could use the program of
+# a different checkout.
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
-    --mount=type=cache,target=/build/target,sharing=locked \
-    cargo build --release --locked --bin paigasus-example-agent \
-    && cp target/release/paigasus-example-agent /agent
+    cargo build --release --locked --bin paigasus-example-agent
 
 FROM scratch
 LABEL org.opencontainers.image.title="paigasus-example-agent" \
@@ -23,7 +22,7 @@ LABEL org.opencontainers.image.title="paigasus-example-agent" \
       org.opencontainers.image.source="https://github.com/SMK1085/paigasus-example-agent" \
       org.opencontainers.image.licenses="Apache-2.0 OR MIT"
 
-COPY --from=builder /agent /agent
+COPY --from=builder /build/target/release/paigasus-example-agent /agent
 
 # The model provider needs a CA bundle at the start, also for an http address.
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
